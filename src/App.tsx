@@ -310,7 +310,7 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <Wallet className="w-5 h-5 text-white" />
+              <img src="/school-logo.png" alt="School Logo" className="w-8 h-8 rounded-xl object-cover" />
             </div>
             <div>
               <div className="flex items-center gap-2">
