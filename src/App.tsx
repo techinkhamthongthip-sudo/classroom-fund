@@ -105,7 +105,7 @@ export default function App() {
   const [transactions, setTransactions] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [settings, setSettings] = useState({
-    className: 'ม.5/2',
+    className: 'ม.5/15',
     planName: 'แผนการเรียนวิทย์-คณิต',
     semester: 'ภาคเรียนที่ 2/2569',
     treasurerPin: '1234',
@@ -304,12 +304,11 @@ export default function App() {
   const canVerify = activeRole === 'ADVISOR';
   const currentRoleInfo = ROLES[activeRole];
 
- return (
+  return (
     <div className="min-h-screen bg-[#090A0F] text-slate-100 font-sans selection:bg-emerald-500/30">
       <header className="sticky top-0 z-30 bg-[#0D1017]/90 backdrop-blur-md border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            {/* เปลี่ยนตรงนี้เป็นรูปตราโรงเรียน */}
             <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg shadow-emerald-500/20 overflow-hidden border border-white/20">
               <img src="/school-logo.png" alt="School Logo" className="w-full h-full object-contain" />
             </div>
