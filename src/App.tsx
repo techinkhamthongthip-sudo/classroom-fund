@@ -23,32 +23,6 @@ import {
   Check
 } from 'lucide-react';
 
-import { initializeApp } from 'firebase/app';
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  query,
-  orderBy,
-  setDoc
-} from 'firebase/firestore';
-
-const firebaseConfig = {
-  apiKey: "AIzaSyD-SharedDemoKeyForClassroomFundApp12345",
-  authDomain: "classroom-fund-demo.firebaseapp.com",
-  projectId: "classroom-fund-demo",
-  storageBucket: "classroom-fund-demo.appspot.com",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abcdef"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
 const ROLES = {
   STUDENT: {
     id: 'STUDENT',
@@ -102,15 +76,58 @@ export default function App() {
   const [activeRole, setActiveRole] = useState('STUDENT');
   const [unlockedRoles, setUnlockedRoles] = useState({ STUDENT: true, TREASURER: false, ADVISOR: false });
 
-  const [transactions, setTransactions] = useState([]);
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [settings, setSettings] = useState({
-    className: 'ม.5/15',
-    planName: 'แผนการเรียนวิทย์-คณิต',
-    semester: 'ภาคเรียนที่ 2/2569',
-    treasurerPin: '1234',
-    advisorPin: '9999'
+  // โหลดข้อมูลเริ่มต้นจาก LocalStorage
+  const [transactions, setTransactions] = useState(() => {
+    try {
+      const saved = localStorage.getItem('classroom_transactions');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
   });
+
+  const [auditLogs, setAuditLogs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('classroom_audit_logs');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [settings, setSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('classroom_settings');
+      return saved ? JSON.parse(saved) : {
+        className: 'ม.5/15',
+        planName: 'แผนการเรียนวิทย์-คณิต',
+        semester: 'ภาคเรียนที่ 2/2569',
+        treasurerPin: '1234',
+        advisorPin: '9999'
+      };
+    } catch {
+      return {
+        className: 'ม.5/15',
+        planName: 'แผนการเรียนวิทย์-คณิต',
+        semester: 'ภาคเรียนที่ 2/2569',
+        treasurerPin: '1234',
+        advisorPin: '9999'
+      };
+    }
+  });
+
+  // บันทึกลง LocalStorage ทุกครั้งที่มีการเปลี่ยนแปลง
+  useEffect(() => {
+    localStorage.setItem('classroom_transactions', JSON.stringify(transactions));
+  }, [transactions]);
+
+  useEffect(() => {
+    localStorage.setItem('classroom_audit_logs', JSON.stringify(auditLogs));
+  }, [auditLogs]);
+
+  useEffect(() => {
+    localStorage.setItem('classroom_settings', JSON.stringify(settings));
+  }, [settings]);
 
   const [pinModalRole, setPinModalRole] = useState(null);
   const [pinInput, setPinInput] = useState('');
@@ -126,40 +143,6 @@ export default function App() {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
   };
-
-  useEffect(() => {
-    try {
-      const qTx = query(collection(db, 'transactions'), orderBy('date', 'desc'));
-      const unsubTx = onSnapshot(qTx, (snapshot) => {
-        const list = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-        list.sort((a, b) => {
-          if (b.date !== a.date) return b.date.localeCompare(a.date);
-          return (b.createdAtMs || 0) - (a.createdAtMs || 0);
-        });
-        setTransactions(list);
-      });
-
-      const qLogs = query(collection(db, 'audit_logs'), orderBy('timestampMs', 'desc'));
-      const unsubLogs = onSnapshot(qLogs, (snapshot) => {
-        const logs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-        setAuditLogs(logs);
-      });
-
-      const unsubSettings = onSnapshot(doc(db, 'config', 'classroom'), (docSnap) => {
-        if (docSnap.exists()) {
-          setSettings((prev) => ({ ...prev, ...docSnap.data() }));
-        }
-      });
-
-      return () => {
-        unsubTx();
-        unsubLogs();
-        unsubSettings();
-      };
-    } catch (err) {
-      console.error(err);
-    }
-  }, []);
 
   const summary = useMemo(() => {
     let totalIncome = 0;
@@ -182,20 +165,18 @@ export default function App() {
     };
   }, [transactions]);
 
-  const addAuditLog = async (action, detail) => {
-    try {
-      const roleObj = ROLES[activeRole];
-      await addDoc(collection(db, 'audit_logs'), {
-        action,
-        detail,
-        roleLabel: roleObj.label,
-        actorName: roleObj.userName,
-        timestampMs: Date.now(),
-        timeStr: new Date().toLocaleString('th-TH')
-      });
-    } catch (e) {
-      console.error(e);
-    }
+  const addAuditLog = (action, detail) => {
+    const roleObj = ROLES[activeRole];
+    const newLog = {
+      id: 'log_' + Date.now() + Math.random(),
+      action,
+      detail,
+      roleLabel: roleObj.label,
+      actorName: roleObj.userName,
+      timestampMs: Date.now(),
+      timeStr: new Date().toLocaleString('th-TH')
+    };
+    setAuditLogs((prev) => [newLog, ...prev]);
   };
 
   const handleSelectRole = (roleKey) => {
@@ -222,82 +203,71 @@ export default function App() {
     }
   };
 
-  const handleSaveTransaction = async (formData) => {
-    try {
-      const roleObj = ROLES[activeRole];
-      if (editingTx) {
-        const txRef = doc(db, 'transactions', editingTx.id);
-        await updateDoc(txRef, {
-          ...formData,
-          amount: Number(formData.amount),
-          updatedAtMs: Date.now()
-        });
-        await addAuditLog('แก้ไขรายการ', `แก้ไข "${formData.description}" เป็น ฿${formatTHB(formData.amount)}`);
-        showToast('แก้ไขรายการเรียบร้อยแล้ว');
-      } else {
-        await addDoc(collection(db, 'transactions'), {
-          ...formData,
-          amount: Number(formData.amount),
-          recordedBy: roleObj.userName,
-          verified: false,
-          verifiedBy: null,
-          createdAtMs: Date.now()
-        });
-        await addAuditLog(
-          formData.type === 'income' ? 'บันทึกรายรับ' : 'บันทึกรายจ่าย',
-          `${formData.description} จำนวน ฿${formatTHB(formData.amount)}`
-        );
-        showToast('บันทึกข้อมูลสำเร็จ! ยอดเงินอัปเดตทุกเครื่องแล้ว');
-      }
-      setIsFormOpen(false);
-      setEditingTx(null);
-    } catch (error) {
-      showToast('เกิดข้อผิดพลาดในการบันทึก', 'error');
+  const handleSaveTransaction = (formData) => {
+    const roleObj = ROLES[activeRole];
+    if (editingTx) {
+      setTransactions((prev) =>
+        prev.map((tx) =>
+          tx.id === editingTx.id
+            ? { ...tx, ...formData, amount: Number(formData.amount), updatedAtMs: Date.now() }
+            : tx
+        )
+      );
+      addAuditLog('แก้ไขรายการ', `แก้ไข "${formData.description}" เป็น ฿${formatTHB(formData.amount)}`);
+      showToast('แก้ไขรายการเรียบร้อยแล้ว');
+    } else {
+      const newTx = {
+        id: 'tx_' + Date.now() + Math.random(),
+        ...formData,
+        amount: Number(formData.amount),
+        recordedBy: roleObj.userName,
+        verified: false,
+        verifiedBy: null,
+        createdAtMs: Date.now()
+      };
+      setTransactions((prev) => [newTx, ...prev]);
+      addAuditLog(
+        formData.type === 'income' ? 'บันทึกรายรับ' : 'บันทึกรายจ่าย',
+        `${formData.description} จำนวน ฿${formatTHB(formData.amount)}`
+      );
+      showToast('บันทึกข้อมูลสำเร็จ!');
     }
+    setIsFormOpen(false);
+    setEditingTx(null);
   };
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmDelete = () => {
     if (!deletingTx) return;
-    try {
-      await deleteDoc(doc(db, 'transactions', deletingTx.id));
-      await addAuditLog('ลบรายการ', `ลบรายการ "${deletingTx.description}" จำนวน ฿${formatTHB(deletingTx.amount)}`);
-      showToast('ลบรายการเรียบร้อยแล้ว');
-      setDeletingTx(null);
-    } catch (error) {
-      showToast('ไม่สามารถลบรายการได้', 'error');
-    }
+    setTransactions((prev) => prev.filter((tx) => tx.id !== deletingTx.id));
+    addAuditLog('ลบรายการ', `ลบรายการ "${deletingTx.description}" จำนวน ฿${formatTHB(deletingTx.amount)}`);
+    showToast('ลบรายการเรียบร้อยแล้ว');
+    setDeletingTx(null);
   };
 
-  const handleToggleVerify = async (tx) => {
+  const handleToggleVerify = (tx) => {
     if (activeRole !== 'ADVISOR') {
       showToast('เฉพาะ "ครูที่ปรึกษา" เท่านั้นที่สามารถกดยืนยันรายการได้', 'error');
       return;
     }
-    try {
-      const nextStatus = !tx.verified;
-      const txRef = doc(db, 'transactions', tx.id);
-      await updateDoc(txRef, {
-        verified: nextStatus,
-        verifiedBy: nextStatus ? ROLES.ADVISOR.userName : null
-      });
-      await addAuditLog(
-        nextStatus ? 'อนุมัติตรวจสอบรายการ' : 'ยกเลิกการอนุมัติ',
-        `รายการ "${tx.description}"`
-      );
-      showToast(nextStatus ? 'ครูที่ปรึกษายืนยันความถูกต้องแล้ว' : 'ยกเลิกสถานะยืนยันแล้ว');
-    } catch (error) {
-      showToast('เกิดข้อผิดพลาด', 'error');
-    }
+    const nextStatus = !tx.verified;
+    setTransactions((prev) =>
+      prev.map((item) =>
+        item.id === tx.id
+          ? { ...item, verified: nextStatus, verifiedBy: nextStatus ? ROLES.ADVISOR.userName : null }
+          : item
+      )
+    );
+    addAuditLog(
+      nextStatus ? 'อนุมัติตรวจสอบรายการ' : 'ยกเลิกการอนุมัติ',
+      `รายการ "${tx.description}"`
+    );
+    showToast(nextStatus ? 'ครูที่ปรึกษายืนยันความถูกต้องแล้ว' : 'ยกเลิกสถานะยืนยันแล้ว');
   };
 
-  const handleSaveSettings = async (newSettings) => {
-    try {
-      await setDoc(doc(db, 'config', 'classroom'), newSettings, { merge: true });
-      await addAuditLog('อัปเดตการตั้งค่า', 'แก้ไขข้อมูลห้องเรียนหรือรหัสผ่าน PIN');
-      showToast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
-    } catch (error) {
-      showToast('บันทึกการตั้งค่าไม่สำเร็จ', 'error');
-    }
+  const handleSaveSettings = (newSettings) => {
+    setSettings(newSettings);
+    addAuditLog('อัปเดตการตั้งค่า', 'แก้ไขข้อมูลห้องเรียนหรือรหัสผ่าน PIN');
+    showToast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
   };
 
   const canCreateOrEdit = activeRole === 'TREASURER';
@@ -319,7 +289,7 @@ export default function App() {
                   {settings.className}
                 </span>
               </div>
-              <p className="text-xs text-slate-400">ระบบกองกลางห้องเรียน ( Real-time ซิงค์ทุกเครื่อง )</p>
+              <p className="text-xs text-slate-400">ระบบกองกลางห้องเรียน (บันทึกในเครื่อง)</p>
             </div>
           </div>
 
@@ -862,7 +832,7 @@ function ReportsView({ transactions, summary, settings, showToast }) {
             <Download className="w-5 h-5 text-emerald-400" />
             ส่งออกข้อมูล
           </h3>
-          <p className="text-xs text-slate-400">คุณสามารถดาวน์โหลดหรือคัดลอกสรุปรายการเพื่อส่งรายงานคุณครูได้</p>
+          <p className="text-xs text-slate-400">คุณสามารถคัดลอกสรุปรายการเพื่อส่งรายงานคุณครูได้</p>
           <button
             onClick={() => showToast('คัดลอกสรุปรายงานสำเร็จ')}
             className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-white transition-colors"
