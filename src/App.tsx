@@ -6,7 +6,6 @@ import {
   TrendingDown,
   Plus,
   Search,
-  Filter,
   Download,
   History,
   Settings,
@@ -21,7 +20,6 @@ import {
   AlertCircle,
   X,
   Calendar,
-  FileText,
   BarChart3,
   PieChart,
   RefreshCw,
@@ -33,18 +31,19 @@ import {
   BookOpen,
   Coins,
   Users,
-  Check
+  Check,
+  Lock
 } from 'lucide-react';
 
 // ============================================================================
-// 1. CONSTANTS & INITIAL MOCK DATA
+// 1. CONSTANTS & INITIAL DATA (ALL START AT 0)
 // ============================================================================
 
 const STORAGE_KEYS = {
-  TRANSACTIONS: 'classroom_fund_transactions_v1',
-  SETTINGS: 'classroom_fund_settings_v1',
-  AUDIT_LOGS: 'classroom_fund_audit_logs_v1',
-  ROLE: 'classroom_fund_active_role_v1'
+  TRANSACTIONS: 'classroom_fund_transactions_v2',
+  SETTINGS: 'classroom_fund_settings_v2',
+  AUDIT_LOGS: 'classroom_fund_audit_logs_v2',
+  ROLE: 'classroom_fund_active_role_v2'
 };
 
 const ROLES = {
@@ -95,6 +94,7 @@ const INITIAL_SETTINGS = {
   semester: 'ภาคเรียนที่ 2/2569',
   weeklyTarget: 20,
   totalStudents: 38,
+  advisorPin: '9999', // รหัสผ่านเริ่มต้นสำหรับครูที่ปรึกษา
   users: [
     { id: 'u1', name: 'อ.สมชาย ใจดี', role: 'ADVISOR', status: 'ใช้งานอยู่' },
     { id: 'u2', name: 'น.ส.ณัฐธิดา รักเรียน', role: 'TREASURER', status: 'ใช้งานอยู่' },
@@ -103,97 +103,11 @@ const INITIAL_SETTINGS = {
   ]
 };
 
-const INITIAL_TRANSACTIONS = [
-  {
-    id: 'TX-1001',
-    date: '2026-12-01',
-    type: 'income',
-    category: 'เก็บเงินห้องรายสัปดาห์',
-    description: 'เก็บเงินห้องสัปดาห์ที่ 1 (ครบ 38 คน x 20 บาท)',
-    amount: 760,
-    recordedBy: 'น.ส.ณัฐธิดา รักเรียน',
-    role: 'TREASURER',
-    note: 'ส่งครบทุกคนตรงเวลา',
-    verified: true,
-    createdAt: '2026-12-01T08:30:00Z',
-    updatedAt: '2026-12-01T08:30:00Z'
-  },
-  {
-    id: 'TX-1002',
-    date: '2026-12-02',
-    type: 'expense',
-    category: 'ค่าอุปกรณ์การเรียน/เครื่องเขียน',
-    description: 'ซื้อกระดาษ A4 2 รีม และปากกาไวท์บอร์ด 1 กล่อง',
-    amount: 350,
-    recordedBy: 'น.ส.ณัฐธิดา รักเรียน',
-    role: 'TREASURER',
-    note: 'มีใบเสร็จจากร้านสหกรณ์โรงเรียน',
-    verified: true,
-    createdAt: '2026-12-02T12:15:00Z',
-    updatedAt: '2026-12-02T12:15:00Z'
-  },
-  {
-    id: 'TX-1003',
-    date: '2026-12-03',
-    type: 'income',
-    category: 'เงินบริจาค/สนับสนุน',
-    description: 'เงินสนับสนุนกองกลางห้องจากผู้ปกครองและครูที่ปรึกษา',
-    amount: 1200,
-    recordedBy: 'น.ส.ณัฐธิดา รักเรียน',
-    role: 'TREASURER',
-    note: 'สมทบทุนสำหรับกิจกรรมปลายภาค',
-    verified: true,
-    createdAt: '2026-12-03T15:40:00Z',
-    updatedAt: '2026-12-03T15:40:00Z'
-  },
-  {
-    id: 'TX-1004',
-    date: '2026-12-04',
-    type: 'expense',
-    category: 'ค่ากิจกรรม/กีฬาสี',
-    description: 'ค่าฟิวเจอร์บอร์ด สีโปสเตอร์ และอุปกรณ์จัดบอร์ดนิทรรศการ',
-    amount: 480,
-    recordedBy: 'น.ส.ณัฐธิดา รักเรียน',
-    role: 'TREASURER',
-    note: 'เบิกโดยตัวแทนฝ่ายศิลป์',
-    verified: false,
-    createdAt: '2026-12-04T16:10:00Z',
-    updatedAt: '2026-12-04T16:10:00Z'
-  },
-  {
-    id: 'TX-1005',
-    date: '2026-12-05',
-    type: 'income',
-    category: 'เก็บเงินห้องรายสัปดาห์',
-    description: 'เก็บเงินห้องสัปดาห์ที่ 2 และยอดยกมาจากเทอมที่ 1',
-    amount: 7320,
-    recordedBy: 'น.ส.ณัฐธิดา รักเรียน',
-    role: 'TREASURER',
-    note: 'ยอดยกมา 6,560 บาท + สัปดาห์ที่ 2 อีก 760 บาท',
-    verified: true,
-    createdAt: '2026-12-05T09:00:00Z',
-    updatedAt: '2026-12-05T09:00:00Z'
-  }
-];
+// เริ่มต้นรายการเป็นค่าว่าง (ยอดเงินเริ่มต้น 0.00 บาท)
+const INITIAL_TRANSACTIONS = [];
 
-const INITIAL_AUDIT_LOGS = [
-  {
-    id: 'LOG-01',
-    timestamp: '2026-12-05 09:00',
-    actor: 'น.ส.ณัฐธิดา รักเรียน (เหรัญญิก)',
-    action: 'เพิ่มรายการ',
-    targetId: 'TX-1005',
-    detail: 'บันทึกรายรับ "เก็บเงินห้องสัปดาห์ที่ 2 และยอดยกมาจากเทอมที่ 1" จำนวน ฿7,320.00'
-  },
-  {
-    id: 'LOG-02',
-    timestamp: '2026-12-03 16:05',
-    actor: 'อ.สมชาย ใจดี (ครูที่ปรึกษา)',
-    action: 'อนุมัติตรวจสอบ',
-    targetId: 'TX-1003',
-    detail: 'ยืนยันความถูกต้องของรายการเงินสนับสนุน ฿1,200.00'
-  }
-];
+// เริ่มต้นประวัติการแก้ไขเป็นค่าว่าง
+const INITIAL_AUDIT_LOGS = [];
 
 // ============================================================================
 // 2. UTILITY FUNCTIONS
@@ -228,7 +142,7 @@ const HERO_CARDS = [
   {
     title: 'เงินกองกลางห้องเรียน',
     subtitle: 'ยอดคงเหลือโปร่งใส ตรวจสอบได้',
-    amount: '฿ 8,450.00',
+    amount: '฿ 0.00',
     tag: 'กองกลาง ม.5/2',
     bg: 'from-[#1E293B] to-[#0F172A]',
     accent: 'border-blue-500/30 text-blue-400',
@@ -236,8 +150,8 @@ const HERO_CARDS = [
   },
   {
     title: 'เก็บเงินรายสัปดาห์',
-    subtitle: 'ครบทั้ง 38 คน ประจำสัปดาห์',
-    amount: '+฿ 760.00',
+    subtitle: 'บันทึกครบทุกสัปดาห์',
+    amount: '+฿ 0.00',
     tag: 'รายรับสม่ำเสมอ',
     bg: 'from-[#172536] to-[#0F172A]',
     accent: 'border-emerald-500/30 text-emerald-400',
@@ -246,7 +160,7 @@ const HERO_CARDS = [
   {
     title: 'อุปกรณ์การเรียน & ชีท',
     subtitle: 'กระดาษ A4 ปากกาไวท์บอร์ด',
-    amount: '-฿ 350.00',
+    amount: '-฿ 0.00',
     tag: 'มีใบเสร็จแนบ',
     bg: 'from-[#2A1D29] to-[#11131A]',
     accent: 'border-rose-500/30 text-rose-400',
@@ -255,7 +169,7 @@ const HERO_CARDS = [
   {
     title: 'กิจกรรมกีฬาสี & นิทรรศการ',
     subtitle: 'อุปกรณ์จัดบอร์ดวิทยาศาสตร์',
-    amount: '-฿ 480.00',
+    amount: '-฿ 0.00',
     tag: 'กิจกรรมห้องเรียน',
     bg: 'from-[#182B2B] to-[#0E1519]',
     accent: 'border-teal-500/30 text-teal-400',
@@ -264,7 +178,7 @@ const HERO_CARDS = [
   {
     title: 'ทุนสนับสนุนกิจกรรม',
     subtitle: 'ผู้ปกครองและครูที่ปรึกษา',
-    amount: '+฿ 1,200.00',
+    amount: '+฿ 0.00',
     tag: 'ตรวจสอบแล้ว',
     bg: 'from-[#202238] to-[#11131A]',
     accent: 'border-indigo-500/30 text-indigo-400',
@@ -374,8 +288,16 @@ function TiltedGridHero({ onStart }) {
 export default function App() {
   const [activeTab, setActiveTab] = useState('landing');
   const [activeRole, setActiveRole] = useState(() => {
-    return localStorage.getItem(STORAGE_KEYS.ROLE) || 'TREASURER';
+    const saved = localStorage.getItem(STORAGE_KEYS.ROLE);
+    // ไม่ให้ค้างสิทธิ์ครูที่ปรึกษาอัตโนมัติเมื่อเปิดหน้าเว็บใหม่ ต้องกรอกรหัสผ่านก่อน
+    if (saved === 'ADVISOR') return 'STUDENT';
+    return saved || 'STUDENT';
   });
+
+  const [isAdvisorUnlocked, setIsAdvisorUnlocked] = useState(false);
+  const [isAdvisorModalOpen, setIsAdvisorModalOpen] = useState(false);
+  const [advisorPinInput, setAdvisorPinInput] = useState('');
+  const [advisorPinError, setAdvisorPinError] = useState('');
 
   const [transactions, setTransactions] = useState(() => {
     try {
@@ -389,7 +311,7 @@ export default function App() {
   const [settings, setSettings] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      return saved ? JSON.parse(saved) : INITIAL_SETTINGS;
+      return saved ? { ...INITIAL_SETTINGS, ...JSON.parse(saved) } : INITIAL_SETTINGS;
     } catch {
       return INITIAL_SETTINGS;
     }
@@ -433,6 +355,31 @@ export default function App() {
     }, 3500);
   };
 
+  const handleRoleSwitch = (roleId) => {
+    if (roleId === 'ADVISOR' && !isAdvisorUnlocked) {
+      setAdvisorPinInput('');
+      setAdvisorPinError('');
+      setIsAdvisorModalOpen(true);
+      return;
+    }
+    setActiveRole(roleId);
+    const roleObj = ROLES[roleId];
+    showToast(`เปลี่ยนบทบาทเป็น "${roleObj.label}" (${roleObj.userName})`, 'info');
+  };
+
+  const handleVerifyAdvisorPin = (e) => {
+    e.preventDefault();
+    const expectedPin = settings.advisorPin || '9999';
+    if (advisorPinInput === expectedPin) {
+      setIsAdvisorUnlocked(true);
+      setActiveRole('ADVISOR');
+      setIsAdvisorModalOpen(false);
+      showToast(`ยืนยันตัวตนสำเร็จ เข้าสู่บทบาท "ครูที่ปรึกษา" (${ROLES.ADVISOR.userName})`);
+    } else {
+      setAdvisorPinError('รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+    }
+  };
+
   const addAuditLog = (action, targetId, detail) => {
     const roleObj = ROLES[activeRole];
     const now = new Date();
@@ -455,7 +402,7 @@ export default function App() {
     let totalExpense = 0;
     let monthIncome = 0;
     let monthExpense = 0;
-    const currentMonthPrefix = '2026-12';
+    const currentMonthPrefix = new Date().toISOString().slice(0, 7);
 
     transactions.forEach((tx) => {
       const amt = Number(tx.amount) || 0;
@@ -564,7 +511,7 @@ export default function App() {
     setTransactions(INITIAL_TRANSACTIONS);
     setSettings(INITIAL_SETTINGS);
     setAuditLogs(INITIAL_AUDIT_LOGS);
-    showToast('รีเซ็ตข้อมูลตัวอย่างกลับสู่ค่าเริ่มต้นแล้ว');
+    showToast('ล้างข้อมูลทั้งหมดกลับสู่ค่าเริ่มต้น (0.00 บาท) แล้ว');
   };
 
   const currentRoleInfo = ROLES[activeRole];
@@ -596,12 +543,17 @@ export default function App() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#090A0F]/85 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+            {/* โลโก้ตราโรงเรียนมุมซ้ายบน */}
             <button
               onClick={() => setActiveTab('landing')}
-              className="flex items-center gap-2.5 text-left group focus:outline-none"
+              className="flex items-center gap-3 text-left group focus:outline-none"
             >
-              <div className="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:bg-blue-500/25 transition-colors">
-                <Wallet className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-white p-1 border border-white/20 flex items-center justify-center overflow-hidden shadow-md group-hover:scale-105 transition-transform">
+                <img
+                  src="/school-logo.png"
+                  alt="ตราโรงเรียน"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div>
                 <div className="text-sm font-bold tracking-wider text-white flex items-center gap-2">
@@ -618,17 +570,15 @@ export default function App() {
 
             <div className="flex items-center gap-2 bg-[#11131A] border border-white/10 p-1 rounded-xl">
               <span className="hidden md:inline text-[11px] text-slate-400 pl-2 pr-1">
-                บทบาทจำลอง:
+                บทบาท:
               </span>
               {Object.values(ROLES).map((role) => {
                 const isSelected = activeRole === role.id;
+                const isLockedAdvisor = role.id === 'ADVISOR' && !isAdvisorUnlocked;
                 return (
                   <button
                     key={role.id}
-                    onClick={() => {
-                      setActiveRole(role.id);
-                      showToast(`เปลี่ยนบทบาทเป็น "${role.label}" (${role.userName})`, 'info');
-                    }}
+                    onClick={() => handleRoleSwitch(role.id)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
                       isSelected
                         ? 'bg-blue-500 text-white shadow-sm'
@@ -639,6 +589,7 @@ export default function App() {
                     {role.id === 'TREASURER' && <UserCheck className="w-3.5 h-3.5" />}
                     {role.id === 'STUDENT' && <GraduationCap className="w-3.5 h-3.5" />}
                     <span>{role.label}</span>
+                    {isLockedAdvisor && <Lock className="w-3 h-3 opacity-75" />}
                   </button>
                 );
               })}
@@ -806,12 +757,66 @@ export default function App() {
           <div className="flex items-center gap-2">
             <Info className="w-4 h-4 text-blue-400 shrink-0" />
             <span>
-              หมายเหตุ: ข้อมูลตัวเลขเริ่มต้นในระบบเป็นข้อมูลตัวอย่างสมมติเพื่อการสาธิตการทำงานเท่านั้น
+              หมายเหตุ: ยอดเงินเริ่มต้นทั้งหมดเริ่มที่ 0.00 บาท และจะอัปเดตเมื่อมีการบันทึกรายการจริง
             </span>
           </div>
           <div>Classroom Fund • ภาษาไทย (THB) • รองรับมือถือ & iPad</div>
         </div>
       </footer>
+
+      {/* Modal ยืนยันรหัสผ่านครูที่ปรึกษา */}
+      {isAdvisorModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#11131A] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2 text-blue-400 font-bold">
+                <Lock className="w-5 h-5" />
+                <span>เข้าสู่ระบบครูที่ปรึกษา</span>
+              </div>
+              <button
+                onClick={() => setIsAdvisorModalOpen(false)}
+                className="p-1 rounded-lg bg-white/5 text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              กรุณากรอกรหัสผ่าน PIN เพื่อเข้าใช้งานสิทธิ์ของ <strong className="text-white">ครูที่ปรึกษา</strong>
+              <br />
+              <span className="text-slate-500">(รหัสเริ่มต้นคือ 9999 สามารถเปลี่ยนได้ในหน้าตั้งค่า)</span>
+            </p>
+            <form onSubmit={handleVerifyAdvisorPin} className="space-y-4">
+              <input
+                type="password"
+                maxLength={6}
+                autoFocus
+                value={advisorPinInput}
+                onChange={(e) => setAdvisorPinInput(e.target.value)}
+                placeholder="กรอกรหัส PIN..."
+                className="w-full px-4 py-3 rounded-xl bg-[#090A0F] border border-white/15 text-center text-xl tracking-[0.4em] font-bold text-white focus:outline-none focus:border-blue-500"
+              />
+              {advisorPinError && (
+                <p className="text-xs text-rose-400 text-center">{advisorPinError}</p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAdvisorModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-300"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white text-xs font-semibold shadow-lg shadow-blue-500/20"
+                >
+                  ยืนยันรหัสผ่าน
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {isFormOpen && (
         <TransactionFormModal
@@ -961,7 +966,7 @@ function LandingView({ summary, transactions, settings, onGoDashboard, onGoHisto
       <section className="space-y-6 pt-2">
         <div className="text-center space-y-2">
           <h2 className="text-xl sm:text-2xl font-bold text-white">
-            ตัวอย่างหน้าจอสรุปยอดและรายการเคลื่อนไหว (รองรับมือถือ & iPad)
+            สรุปยอดและรายการเคลื่อนไหว (รองรับมือถือ & iPad)
           </h2>
           <p className="text-xs sm:text-sm text-slate-400">
             ข้อมูลอัปเดตแบบเรียลไทม์ตามรายการจริงในระบบ
@@ -1009,29 +1014,35 @@ function LandingView({ summary, transactions, settings, onGoDashboard, onGoHisto
             </div>
 
             <div className="space-y-3">
-              {transactions.slice(0, 4).map((tx) => (
-                <div
-                  key={tx.id}
-                  className="flex items-center justify-between gap-3 py-2 border-b border-white/5 last:border-0"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm text-slate-200 truncate">
-                      {tx.description}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {formatDateTH(tx.date)} • {tx.category}
-                    </div>
-                  </div>
-                  <div
-                    className={`text-sm font-semibold whitespace-nowrap ${
-                      tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
-                    }`}
-                  >
-                    {tx.type === 'income' ? '+' : '-'}
-                    {formatTHB(tx.amount)}
-                  </div>
+              {transactions.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-500">
+                  ยังไม่มีรายการเคลื่อนไหว (เริ่มต้นที่ ฿0.00)
                 </div>
-              ))}
+              ) : (
+                transactions.slice(0, 4).map((tx) => (
+                  <div
+                    key={tx.id}
+                    className="flex items-center justify-between gap-3 py-2 border-b border-white/5 last:border-0"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm text-slate-200 truncate">
+                        {tx.description}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {formatDateTH(tx.date)} • {tx.category}
+                      </div>
+                    </div>
+                    <div
+                      className={`text-sm font-semibold whitespace-nowrap ${
+                        tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {tx.type === 'income' ? '+' : '-'}
+                      {formatTHB(tx.amount)}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -1154,8 +1165,16 @@ function DashboardView({
         </div>
 
         {transactions.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
-            ยังไม่มีรายการธุรกรรมในระบบ
+          <div className="p-12 text-center space-y-3">
+            <p className="text-slate-400 text-sm">ยังไม่มีรายการธุรกรรมในระบบ (เริ่มต้นที่ ฿0.00)</p>
+            {canCreateOrEdit && (
+              <button
+                onClick={onOpenNew}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 text-xs font-medium hover:bg-blue-500/25"
+              >
+                <Plus className="w-3.5 h-3.5" /> บันทึกรายการแรกของห้อง
+              </button>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-white/5">
@@ -1445,7 +1464,7 @@ function HistoryView({
               {filteredTransactions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
-                    ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา
+                    ยังไม่มีรายการในระบบ (เริ่มต้นที่ ฿0.00)
                   </td>
                 </tr>
               ) : (
@@ -1544,7 +1563,7 @@ function HistoryView({
       <div className="md:hidden space-y-3">
         {filteredTransactions.length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-[#11131A] p-8 text-center text-sm text-slate-400">
-            ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา
+            ยังไม่มีรายการในระบบ (เริ่มต้นที่ ฿0.00)
           </div>
         ) : (
           filteredTransactions.map((tx) => (
@@ -1792,7 +1811,7 @@ function ReportsView({ transactions, summary, settings, onExportSuccess }) {
 
           {chartData.length === 0 ? (
             <div className="h-56 flex items-center justify-center text-sm text-slate-500">
-              ไม่มีข้อมูลสำหรับแสดงกราฟ
+              ยังไม่มีข้อมูลสำหรับแสดงกราฟ (เริ่มต้นที่ ฿0.00)
             </div>
           ) : (
             <div className="space-y-4 pt-2">
@@ -1907,6 +1926,10 @@ function SettingsView({ settings, activeRole, onSaveSettings, onResetDemo }) {
   const [form, setForm] = useState(settings);
   const canEditSettings = activeRole === 'ADVISOR' || activeRole === 'TREASURER';
 
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!canEditSettings) return;
@@ -1918,7 +1941,7 @@ function SettingsView({ settings, activeRole, onSaveSettings, onResetDemo }) {
       <div>
         <h1 className="text-2xl font-bold text-white">ตั้งค่าห้องเรียนและสิทธิ์</h1>
         <p className="text-xs sm:text-sm text-slate-400">
-          กำหนดรายละเอียดห้องเรียน ภาคเรียนปัจจุบัน และตรวจสอบรายชื่อผู้ใช้งาน
+          กำหนดรายละเอียดห้องเรียน ภาคเรียนปัจจุบัน รหัสผ่านครูที่ปรึกษา และตรวจสอบรายชื่อผู้ใช้งาน
         </p>
       </div>
 
@@ -1926,7 +1949,7 @@ function SettingsView({ settings, activeRole, onSaveSettings, onResetDemo }) {
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex items-center gap-3 text-xs text-amber-200">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
           <span>
-            คุณกำลังใช้งานในบทบาท "นักเรียน" จึงสามารถดูข้อมูลตั้งค่าได้เท่านั้น (เปลี่ยนบทบาทด้านบนเพื่อทดลองแก้ไข)
+            คุณกำลังใช้งานในบทบาท "นักเรียน" จึงสามารถดูข้อมูลตั้งค่าได้เท่านั้น (เปลี่ยนบทบาทด้านบนเพื่อแก้ไข)
           </span>
         </div>
       )}
@@ -1936,7 +1959,7 @@ function SettingsView({ settings, activeRole, onSaveSettings, onResetDemo }) {
         className="rounded-2xl border border-white/10 bg-[#11131A] p-6 space-y-5"
       >
         <h2 className="text-base font-semibold text-white border-b border-white/10 pb-3">
-          ข้อมูลทั่วไปของห้องเรียน
+          ข้อมูลทั่วไปของห้องเรียน & รหัสความปลอดภัย
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1999,6 +2022,23 @@ function SettingsView({ settings, activeRole, onSaveSettings, onResetDemo }) {
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white disabled:opacity-60 focus:outline-none focus:border-blue-500"
             />
           </div>
+
+          {activeRole === 'ADVISOR' && (
+            <div className="sm:col-span-2 pt-2 border-t border-white/10">
+              <label className="block text-xs font-medium text-blue-300 mb-1.5">
+                รหัสผ่าน PIN สำหรับเข้าสู่บทบาท "ครูที่ปรึกษา"
+              </label>
+              <input
+                type="text"
+                maxLength={6}
+                value={form.advisorPin || '9999'}
+                onChange={(e) =>
+                  setForm({ ...form, advisorPin: e.target.value })
+                }
+                className="w-full sm:w-1/2 px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-blue-500/30 text-sm text-white focus:outline-none focus:border-blue-500"
+              />
+            </div>
+          )}
         </div>
 
         {canEditSettings && (
@@ -2024,7 +2064,7 @@ function SettingsView({ settings, activeRole, onSaveSettings, onResetDemo }) {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5 text-blue-400" />
-            <span>รีเซ็ตข้อมูลตัวอย่าง</span>
+            <span>ล้างข้อมูลทั้งหมด (Reset to 0)</span>
           </button>
         </div>
 
@@ -2216,7 +2256,7 @@ function TransactionFormModal({ initialData, activeRole, onClose, onSave }) {
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="เช่น เก็บเงินห้องสัปดาห์ที่ 3 หรือ ซื้อกระดาษ A4"
+              placeholder="เช่น เก็บเงินห้องสัปดาห์ที่ 1 หรือ ซื้อกระดาษ A4"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500"
             />
           </div>
